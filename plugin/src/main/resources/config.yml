@@ -1,5 +1,8 @@
 # QYManager 配置
-# mode: readonly | operate | admin
+# mode: readonly
+
+# 允许通过接口写文件（仅在 mode=admin 时生效，写前自动备份）
+allow-write: false | operate | admin
 #   readonly 只看
 #   operate  看 + 广播/重载/白名单/踢人
 #   admin    再加执行控制台命令（谨慎）
