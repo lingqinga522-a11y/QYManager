@@ -1,0 +1,41 @@
+# QYManager 配置
+# mode: readonly | operate | admin
+#   readonly 只看
+#   operate  看 + 广播/重载/白名单/踢人
+#   admin    再加执行控制台命令（谨慎）
+mode: readonly
+
+# HTTP 监听
+host: 127.0.0.1
+port: 8765
+
+# 访问令牌，机器人请求时带 Authorization: Bearer <token>
+# 留空则自动生成并写入 logs/QYManager-token.txt
+token: ""
+
+# 允许的来源 IP，留空表示不限制（仅建议在 host=127.0.0.1 时留空）
+allowed-ips: []
+
+# 读取配置时自动打码的键名（不区分大小写，包含即打码）
+redact-keys:
+  - password
+  - passwd
+  - secret
+  - token
+  - api-key
+  - apikey
+  - access-key
+  - private-key
+
+# 允许通过文件接口读取的扩展名
+readable-extensions:
+  - yml
+  - yaml
+  - json
+  - toml
+  - properties
+  - txt
+  - log
+  - md
+  - conf
+  - ini
