@@ -63,7 +63,10 @@ class MCManagerPlugin(Star):
                           "- `/mc logs [行数]` 日志尾部\n"
                           "- `/mc players` 在线玩家\n"
                           "- `/mc worlds` 世界信息\n"
-                          "- `/mc files [目录]` 目录浏览")
+                          "- `/mc files [目录]` 目录浏览\n"
+                          "- `/mc storage` 世界占用\n"
+                          "- `/mc entities` 实体热点区块\n"
+                          "- `/mc backups` 备份列表")
             return
 
         sub, _, rest = payload.partition(" ")
@@ -107,6 +110,24 @@ class MCManagerPlugin(Star):
                 for w in d.get("worlds", []):
                     lines.append(f"- **{w.get('name')}** {w.get('environment')}：玩家 {w.get('players')}，实体 {w.get('entities')}，区块 {w.get('chunks')}")
                 yield _md(event, "\n".join(lines))
+            elif sub == "storage":
+                d = await self._get("/api/storage")
+                lines = ["## 世界占用", ""]
+                for w in d.get("worlds", []):
+                    lines.append(f"- **{w.get('name')}** {w.get('mb')} MB")
+                yield _md(event, "\n".join(lines))
+            elif sub == "entities":
+                d = await self._get("/api/entities")
+                lines = ["## 实体热点区块", ""]
+                for c in d.get("top", []):
+                    lines.append(f"- {c.get('world')} ({c.get('x')}, {c.get('z')})：**{c.get('entities')}** 实体")
+                yield _md(event, "\n".join(lines) or "没有超过 20 实体的区块")
+            elif sub == "backups":
+                d = await self._get("/api/backups")
+                lines = [f"## 备份（{d.get('dir')}）", ""]
+                for b in d.get("backups", [])[:20]:
+                    lines.append(f"- {b.get('name')}（{b.get('mb')} MB）")
+                yield _md(event, "\n".join(lines) or "没有备份文件")
             elif sub == "files":
                 d = await self._get("/api/files", path=rest.strip())
                 lines = [f"## {d.get('path') or '/'}", ""]
