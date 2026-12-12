@@ -105,11 +105,11 @@ public final class QYManagerPlugin extends JavaPlugin {
 
             if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
                 if (path.equals("/api/config")) {
-                    send(ex, writeConfig(q.get("file"), readBody(ex)));
+                    send(ex, 200, writeConfig(q.get("file"), readBody(ex)));
                     return;
                 }
                 if (path.equals("/api/command")) {
-                    send(ex, runCommand(q.getOrDefault("cmd", "")));
+                    send(ex, 200, runCommand(q.getOrDefault("cmd", "")));
                     return;
                 }
             }
@@ -121,7 +121,7 @@ public final class QYManagerPlugin extends JavaPlugin {
                 case "/api/worlds" -> send(ex, 200, worlds());
                 case "/api/logs" -> send(ex, 200, logs(q));
                 case "/api/config" -> send(ex, 200, configFile(q.get("file")));
-                case "/api/files" -> send(ex, 200, files(q.get("path", "")));
+                case "/api/files" -> send(ex, 200, files(q.getOrDefault("path", "")));
                 default -> send(ex, 404, json(Map.of("error", "not found")));
             }
         } catch (Exception e) {
@@ -134,7 +134,7 @@ public final class QYManagerPlugin extends JavaPlugin {
     private String status() {
         Runtime rt = Runtime.getRuntime();
         long used = (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024;
-        double[] tps = Bukkit.getServer().getTPS();
+        double[] tps = Bukkit.getTPS();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("server", Bukkit.getName() + " " + Bukkit.getVersion());
         m.put("bukkit", Bukkit.getBukkitVersion());
