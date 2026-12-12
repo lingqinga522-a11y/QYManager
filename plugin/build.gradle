@@ -24,5 +24,4 @@ tasks.withType(JavaCompile).configureEach {
 
 jar {
     archiveBaseName = 'QYManager'
-    from('src/main/resources') { include 'plugin.yml', 'config.yml' }
 }
