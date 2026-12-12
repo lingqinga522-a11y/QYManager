@@ -103,6 +103,17 @@ public final class QYManagerPlugin extends JavaPlugin {
             String path = ex.getRequestURI().getPath();
             Map<String, String> q = query(ex.getRequestURI().getRawQuery());
 
+            if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                if (path.equals("/api/config")) {
+                    send(ex, writeConfig(q.get("file"), readBody(ex)));
+                    return;
+                }
+                if (path.equals("/api/command")) {
+                    send(ex, runCommand(q.getOrDefault("cmd", "")));
+                    return;
+                }
+            }
+
             switch (path) {
                 case "/api/status" -> send(ex, 200, status());
                 case "/api/plugins" -> send(ex, 200, plugins());
@@ -242,6 +253,70 @@ public final class QYManagerPlugin extends JavaPlugin {
         }
         list.sort(Comparator.comparing(o -> String.valueOf(o.get("name"))));
         return json(Map.of("path", rel, "entries", list));
+    }
+
+    // ------------------------------------------------------------------ 写操作
+
+    private static String readBody(HttpExchange ex) throws IOException {
+        try (var in = ex.getRequestBody()) {
+            byte[] data = in.readNBytes(512 * 1024);
+            return new String(data, StandardCharsets.UTF_8);
+        }
+    }
+
+    /** 写入文件：仅 admin 且 allow-write=true；写前备份。 */
+    private String writeConfig(String rel, String content) {
+        if (!mode.equals("admin") || !getConfig().getBoolean("allow-write", false)) {
+            return json(Map.of("error", "write disabled (requires mode=admin and allow-write=true)"));
+        }
+        if (rel == null || rel.isBlank()) {
+            return json(Map.of("error", "missing file"));
+        }
+        File base = getServer().getWorldContainer();
+        File f = safeResolve(base, rel);
+        if (f == null) {
+            return json(Map.of("error", "path escape blocked"));
+        }
+        if (!hasReadableExt(f.getName())) {
+            return json(Map.of("error", "extension not allowed"));
+        }
+        try {
+            if (f.exists()) {
+                File backup = new File(f.getParentFile(), f.getName() + ".bak." + System.currentTimeMillis());
+                Files.copy(f.toPath(), backup.toPath());
+            }
+            Files.writeString(f.toPath(), content, StandardCharsets.UTF_8);
+            audit("WRITE " + rel + " (" + content.length() + " bytes)");
+            return json(Map.of("ok", true, "file", rel, "bytes", content.length()));
+        } catch (IOException e) {
+            return json(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /** 执行控制台命令：仅 admin。 */
+    private String runCommand(String cmd) {
+        if (!mode.equals("admin")) {
+            return json(Map.of("error", "command requires mode=admin"));
+        }
+        if (cmd == null || cmd.isBlank()) {
+            return json(Map.of("error", "missing cmd"));
+        }
+        Bukkit.getScheduler().runTask(this, () ->
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd));
+        audit("CMD " + cmd);
+        return json(Map.of("ok", true, "cmd", cmd));
+    }
+
+    private void audit(String line) {
+        try {
+            Path p = new File(getDataFolder(), "audit.log").toPath();
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, System.currentTimeMillis() + " " + line + "\n",
+                    StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException ignored) {
+        }
     }
 
     // ------------------------------------------------------------------ 工具
