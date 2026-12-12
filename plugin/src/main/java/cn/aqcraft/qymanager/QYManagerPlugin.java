@@ -122,6 +122,9 @@ public final class QYManagerPlugin extends JavaPlugin {
                 case "/api/logs" -> send(ex, 200, logs(q));
                 case "/api/config" -> send(ex, 200, configFile(q.get("file")));
                 case "/api/files" -> send(ex, 200, files(q.getOrDefault("path", "")));
+                case "/api/storage" -> send(ex, 200, storage());
+                case "/api/entities" -> send(ex, 200, topEntities());
+                case "/api/backups" -> send(ex, 200, backups());
                 default -> send(ex, 404, json(Map.of("error", "not found")));
             }
         } catch (Exception e) {
@@ -255,7 +258,82 @@ public final class QYManagerPlugin extends JavaPlugin {
         return json(Map.of("path", rel, "entries", list));
     }
 
-    // ------------------------------------------------------------------ 写操作
+    // ------------------------------------------------------------------ 建筑服相关
+
+    /** 各世界目录占用（MB）。 */
+    private String storage() {
+        File base = getServer().getWorldContainer();
+        List<Map<String, Object>> list = new ArrayList<>();
+        File[] children = base.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                if (!c.isDirectory()) continue;
+                long bytes = folderSize(c.toPath());
+                if (bytes <= 0) continue;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("name", c.getName());
+                m.put("mb", Math.round(bytes / 1024.0 / 1024.0 * 10) / 10.0);
+                list.add(m);
+            }
+        }
+        list.sort(Comparator.comparingDouble(o -> -((Number) o.get("mb")).doubleValue()));
+        return json(Map.of("worlds", list));
+    }
+
+    private static long folderSize(Path dir) {
+        try (var stream = Files.walk(dir, 3)) {
+            return stream.filter(Files::isRegularFile).mapToLong(p -> {
+                try {
+                    return Files.size(p);
+                } catch (IOException e) {
+                    return 0L;
+                }
+            }).sum();
+        } catch (IOException e) {
+            return 0L;
+        }
+    }
+
+    /** 实体最多的已加载区块，用于找卡服建筑。 */
+    private String topEntities() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (World w : Bukkit.getWorlds()) {
+            for (var chunk : w.getLoadedChunks()) {
+                int n = chunk.getEntities().length;
+                if (n < 20) continue;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("world", w.getName());
+                m.put("x", chunk.getX() << 4);
+                m.put("z", chunk.getZ() << 4);
+                m.put("entities", n);
+                list.add(m);
+            }
+        }
+        list.sort(Comparator.comparingInt(o -> -((Number) o.get("entities")).intValue()));
+        List<Map<String, Object>> top = list.size() > 10 ? list.subList(0, 10) : list;
+        return json(Map.of("top", top));
+    }
+
+    /** 备份目录列表。 */
+    private String backups() {
+        File dir = new File(getServer().getWorldContainer(), getConfig().getString("backups-dir", "backups"));
+        List<Map<String, Object>> list = new ArrayList<>();
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (!f.isFile()) continue;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("name", f.getName());
+                m.put("mb", Math.round(f.length() / 1024.0 / 1024.0 * 10) / 10.0);
+                m.put("modified", f.lastModified());
+                list.add(m);
+            }
+        }
+        list.sort(Comparator.comparingLong(o -> -((Number) o.get("modified")).longValue()));
+        return json(Map.of("dir", dir.getName(), "backups", list));
+    }
+
+// ------------------------------------------------------------------ 写操作
 
     private static String readBody(HttpExchange ex) throws IOException {
         try (var in = ex.getRequestBody()) {
