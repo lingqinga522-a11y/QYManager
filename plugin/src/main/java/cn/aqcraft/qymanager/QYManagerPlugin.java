@@ -134,7 +134,7 @@ public final class QYManagerPlugin extends JavaPlugin {
     private String status() {
         Runtime rt = Runtime.getRuntime();
         long used = (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024;
-        double[] tps = Bukkit.getTPS();
+        double[] tps = readTps();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("server", Bukkit.getName() + " " + Bukkit.getVersion());
         m.put("bukkit", Bukkit.getBukkitVersion());
@@ -346,6 +346,20 @@ public final class QYManagerPlugin extends JavaPlugin {
             text = text.replaceAll("(?im)^(\\s*" + key + "\\s*[:=]\\s*).*$", "$1***");
         }
         return text;
+    }
+
+    /** 通过反射读取 TPS，避免依赖不同服务端 API。 */
+    private static double[] readTps() {
+        try {
+            Object server = Bukkit.getServer();
+            java.lang.reflect.Method m = server.getClass().getMethod("getTPS");
+            Object v = m.invoke(server);
+            if (v instanceof double[] arr && arr.length >= 3) {
+                return new double[]{arr[0], arr[1], arr[2]};
+            }
+        } catch (Exception ignored) {
+        }
+        return new double[]{-1, -1, -1};
     }
 
     private static double round(double v) {
