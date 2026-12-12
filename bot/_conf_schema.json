@@ -1,0 +1,24 @@
+{
+  "base_url": {
+    "type": "string",
+    "description": "QYManager 接口地址",
+    "hint": "例如 http://127.0.0.1:8765，或 http://服务器IP:端口",
+    "default": "http://127.0.0.1:8765"
+  },
+  "token": {
+    "type": "string",
+    "description": "访问令牌",
+    "hint": "与服务端插件 config.yml 的 token 一致",
+    "default": ""
+  },
+  "timeout": {
+    "type": "int",
+    "description": "请求超时（秒）",
+    "default": 15
+  },
+  "admin_ids": {
+    "type": "string",
+    "description": "管理员 ID",
+    "default": ""
+  }
+}
