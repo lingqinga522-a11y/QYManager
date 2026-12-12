@@ -1,0 +1,9 @@
+name: astrbot_plugin_mcmanager
+display_name: MC 服务器管理
+desc: 通过 QYManager 接口查询 Minecraft 服务器状态、插件、配置与日志
+short_desc: 群内查服务器状态与插件
+version: v1.0.0
+author: ALingqing_
+repo: https://github.com/lingqinga522-a11y/astrbot_plugin_mcmanager
+astrbot_version: ">=4.16,<5"
+category: utility
