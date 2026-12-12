@@ -1,0 +1,14 @@
+name: QYManager
+version: 1.0.0
+main: cn.aqcraft.qymanager.QYManagerPlugin
+api-version: '1.20'
+author: ALingqing_
+description: 只读/运维 HTTP 接口，供机器人查询服务器状态、插件与配置
+commands:
+  qymanager:
+    description: QYManager 管理命令
+    usage: /qymanager <status|reload>
+    permission: qymanager.admin
+permissions:
+  qymanager.admin:
+    default: op
